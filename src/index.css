@@ -1,0 +1,73 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/figtree";
+
+/*
+  FinanceFlow AI design tokens: Pen Technologies warm white and brown (shared with EstateSphere Manage and LegalFlow).
+  ink    #2B1D14  espresso: text and primary buttons
+  bar    #3B2618  dark brown: top bar
+  page   #FAF7F2  warm white page, cards are white
+  gold   #C9974F  caramel brass: AI marks and highlights (text on it is espresso)
+  brown  #8B5A2B  accent brown
+*/
+@theme {
+  --color-ink: #2b1d14;
+  --color-ink-soft: #4a3426;
+  --color-bar: #3b2618;
+  --color-page: #faf7f2;
+  --color-mist: #f3ece2;
+  --color-line: #e8ded1;
+  --color-slate: #7a6758;
+  --color-gold: #c9974f;
+  --color-gold-light: #f3e6d3;
+  --color-gold-dark: #8a5f28;
+  --color-brown: #8b5a2b;
+  --color-ok: #3f7a4f;
+  --color-warn: #a86410;
+  --color-bad: #a3392f;
+  --color-info: #2f5d8a;
+  --color-hot: #b5451b;
+  --color-warm: #a16207;
+  --color-cold: #2f5d8a;
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --shadow-lift: 0 1px 2px rgb(59 38 24 / 0.06), 0 8px 24px -12px rgb(59 38 24 / 0.18);
+  --shadow-float: 0 2px 6px rgb(59 38 24 / 0.08), 0 24px 48px -16px rgb(59 38 24 / 0.32);
+  --animate-rise: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  --animate-fade: fade 0.25s ease backwards;
+  --animate-pop: pop 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-page text-ink font-sans antialiased; }
+  h1, h2, h3, h4 { @apply font-display; letter-spacing: -0.02em; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  fieldset { min-width: 0; }
+  :focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; border-radius: 6px; }
+  ::selection { background: var(--color-gold-light); color: var(--color-ink); }
+}
+
+@layer components {
+  .num { font-variant-numeric: tabular-nums; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-[10px] px-4 h-11 text-[15px] font-semibold transition-colors disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap; }
+  .btn-sm { @apply h-9 px-3 text-sm rounded-lg; }
+  .btn-primary { @apply bg-ink text-white hover:bg-ink-soft; }
+  .btn-gold { @apply bg-gold text-ink hover:bg-gold-light; }
+  .btn-ghost { @apply text-ink hover:bg-mist; }
+  .btn-outline { @apply border border-line bg-white text-ink hover:border-ink/40; }
+  .field { @apply block w-full rounded-[10px] border border-line bg-white px-3.5 h-11 text-[15px] text-ink placeholder:text-slate/70 transition-colors hover:border-ink/30 focus:border-ink focus:outline-none; }
+  textarea.field { @apply h-auto py-2.5 leading-relaxed; }
+  .label { @apply mb-1.5 block text-sm font-medium text-ink; }
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full bg-mist px-3 h-8 text-sm text-ink; }
+  .card { @apply rounded-2xl bg-white border border-line; }
+  .grid > * { min-width: 0; }
+}
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+@keyframes selpop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }

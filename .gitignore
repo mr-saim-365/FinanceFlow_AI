@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+# internal strategy / PRD files must never be committed (spec requirement)
+docs/internal/
+*PRD*
+*Specification*.pdf
