@@ -3,6 +3,8 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { MessageSquareText, Home, ShieldCheck, CalendarClock, KanbanSquare, Workflow, BarChart3, Bell, RotateCcw, Clock, FlaskConical } from 'lucide-react'
 import clsx from 'clsx'
 import { Logo, Toasts, Modal } from './ui'
+import { AccountMenu } from './Auth'
+import { useAuth, canSee } from '../auth'
 import { useFF } from '../store'
 import { ago } from '../lib/format'
 
@@ -39,6 +41,8 @@ export default function Shell() {
 
 function TopBar() {
   const s = useFF()
+  const user = useAuth((a) => a.user)
+  const team = canSee('Team', user)
   const nav = useNavigate()
   const [bell, setBell] = useState(false)
   const [reset, setReset] = useState(false)
@@ -53,8 +57,8 @@ function TopBar() {
           <Logo light />
           <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-gold/50 bg-gold/10 px-2.5 h-7 text-xs font-semibold text-gold-light"><FlaskConical className="h-3.5 w-3.5" />Concept Demonstration: Sample Data Only</span>
           <div className="ml-auto flex items-center gap-1">
-            {s.clockOffset > 0 && <button onClick={() => { s.resetClock(); s.toast('Demo clock back to real time.') }} className="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-2.5 h-8 text-xs font-semibold bg-white/10 hover:bg-white/15" title="The automation clock is ahead of real time. Click to go back."><Clock className="h-3.5 w-3.5" />Demo clock +{days >= 1 ? `${+days.toFixed(1)} d` : `${s.clockOffset / 36e5} h`}</button>}
-            <div className="relative" ref={ref}>
+            {team && s.clockOffset > 0 && <button onClick={() => { s.resetClock(); s.toast('Demo clock back to real time.') }} className="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-2.5 h-8 text-xs font-semibold bg-white/10 hover:bg-white/15" title="The automation clock is ahead of real time. Click to go back."><Clock className="h-3.5 w-3.5" />Demo clock +{days >= 1 ? `${+days.toFixed(1)} d` : `${s.clockOffset / 36e5} h`}</button>}
+            {team && <div className="relative" ref={ref}>
               <button onClick={() => setBell(!bell)} className="relative grid h-9 w-9 place-items-center rounded-lg hover:bg-white/10" aria-label={`Notifications, ${unread} unread`} aria-expanded={bell}>
                 <Bell className="h-5 w-5" />{unread > 0 && <span className="num absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-ink">{unread}</span>}
               </button>
@@ -67,16 +71,17 @@ function TopBar() {
                   </ul>
                 </div>
               )}
-            </div>
-            <button onClick={() => setReset(true)} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 h-9 text-sm font-semibold hover:bg-white/10" title="Restore the clean sample data"><RotateCcw className="h-4 w-4" /><span className="hidden sm:inline">Reset demo</span></button>
+            </div>}
+            {team && <button onClick={() => setReset(true)} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 h-9 text-sm font-semibold hover:bg-white/10" title="Restore the clean sample data"><RotateCcw className="h-4 w-4" /><span className="hidden sm:inline">Reset demo</span></button>}
+            <AccountMenu />
           </div>
         </div>
         <nav className="flex items-center gap-1 overflow-x-auto no-scrollbar -mx-1 pb-2" aria-label="Switch view">
-          {['Visitor', 'Team'].map((g, gi) => (
+          {['Visitor', 'Team'].filter((g) => VIEWS.some((v) => v.group === g && (v.open || canSee(g, user)))).map((g, gi) => (
             <div key={g} className="flex items-center gap-1 shrink-0">
               {gi > 0 && <span className="mx-1.5 h-6 w-px bg-white/15" aria-hidden />}
               <span className="px-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white/45">{g === 'Visitor' ? 'Visitor views' : 'Team views'}</span>
-              {VIEWS.filter((v) => v.group === g).map(({ to, label, short, icon: I }) => (
+              {VIEWS.filter((v) => v.group === g && (v.open || canSee(g, user))).map(({ to, label, short, icon: I }) => (
                 <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => clsx('flex items-center gap-1.5 rounded-lg px-3 h-9 text-sm font-medium whitespace-nowrap transition-colors', isActive ? 'bg-page text-ink' : 'text-white/75 hover:text-white hover:bg-white/10')}>
                   <I className="h-4 w-4" /><span className="hidden lg:inline">{label}</span><span className="lg:hidden">{short}</span>
                 </NavLink>
