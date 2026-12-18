@@ -9,12 +9,15 @@ import Select from '../components/Select'
 const DOTS = { Missing: '#a3392f', Uploaded: '#a86410', Reviewed: '#3f7a4f', Verified: '#3f7a4f', 'Action Required': '#a3392f', 'Not uploaded': '#a99a8c', 'Pending Review': '#a86410', 'Reupload Needed': '#a3392f' }
 import { usd, ago, fmtDateTime, secs } from '../lib/format'
 import { Reschedule } from './Booking'
+import { useScopedFF } from '../scope'
+import { useViewer } from '../auth'
 
 const FILTERS = ['All', 'Hot', 'Warm', 'Cold', 'Mortgage', 'Insurance', 'Handoff']
 const pass = (l, f) => f === 'All' || l.score === f || l.category === f || (f === 'Handoff' && l.handoff)
 
 export default function CRM() {
-  const s = useFF()
+  const s = useScopedFF()
+  const { all } = useViewer()
   const [sp, setSp] = useSearchParams()
   const [view, setView] = useState(() => (window.innerWidth < 768 ? 'table' : 'board'))
   const [q, setQ] = useState('')
@@ -35,7 +38,7 @@ export default function CRM() {
       <div className="card p-3 mb-4 flex flex-wrap items-center gap-2.5">
         <label className="relative flex-1 min-w-[200px]"><span className="sr-only">Search leads</span><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate" /><input className="field pl-9" placeholder="Search name, reference, email or city" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{FILTERS.map((x) => <button key={x} onClick={() => setF(x)} aria-pressed={f === x} className={clsx('chip shrink-0', f === x ? 'bg-ink text-white' : 'hover:bg-line')}>{x}<span className="num opacity-70">{s.leads.filter((l) => pass(l, x)).length}</span></button>)}</div>
-        <Select menuWidth={250} value={adv} onChange={setAdv} ariaLabel="Advisor" options={[{ value: '', label: 'All advisors', icon: <Users className="h-4 w-4 text-slate" /> }, ...ADVISORS.map((a) => ({ value: a.id, label: a.name, hint: a.role, icon: <Avatar a={a} size={24} /> }))]} />
+        {all && <Select menuWidth={250} value={adv} onChange={setAdv} ariaLabel="Advisor" options={[{ value: '', label: 'All advisors', icon: <Users className="h-4 w-4 text-slate" /> }, ...ADVISORS.map((a) => ({ value: a.id, label: a.name, hint: a.role, icon: <Avatar a={a} size={24} /> }))]} />}
       </div>
       <p className="mb-3 text-sm text-slate"><span className="num font-semibold text-ink">{leads.length}</span> leads · pipeline value <span className="num font-semibold text-ink">{usd(total, true)}</span> <span className="text-xs">(estimated fee and commission, sample figures)</span></p>
       {view === 'board' ? (
@@ -89,7 +92,7 @@ const DOC_TONE = { Missing: 'red', Uploaded: 'amber', Verified: 'green' }
 const STEP_TONE = { Sent: 'green', Queued: 'blue', Paused: 'amber', Stopped: 'red', Cancelled: 'grey', Skipped: 'grey' }
 
 function LeadDrawer({ id, onClose }) {
-  const s = useFF()
+  const s = useScopedFF()
   const l = s.leads.find((x) => x.id === id)
   const [noteText, setNote] = useState('')
   const [re, setRe] = useState(false)

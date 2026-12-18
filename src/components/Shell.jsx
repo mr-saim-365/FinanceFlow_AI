@@ -3,10 +3,11 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { MessageSquareText, Home, ShieldCheck, CalendarClock, KanbanSquare, Workflow, BarChart3, Bell, RotateCcw, Clock, FlaskConical } from 'lucide-react'
 import clsx from 'clsx'
 import { Logo, Toasts, Modal } from './ui'
-import { AccountMenu } from './Auth'
-import { useAuth, canSee } from '../auth'
+import { AccountMenu, ScopeNote } from './Auth'
+import { useAuth, canSee, navVisible, isAdmin, LOGIN_REQUIRED } from '../auth'
 import { useFF } from '../store'
 import { ago } from '../lib/format'
+import { useScopedFF } from '../scope'
 
 export const VIEWS = [
   { to: '/', label: 'AI Chat Widget', short: 'AI Chat', icon: MessageSquareText, group: 'Visitor' },
@@ -27,7 +28,7 @@ export default function Shell() {
     <div className="min-h-screen flex flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] btn btn-primary">Skip to content</a>
       <TopBar />
-      <main id="main" className="flex-1 mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-8 py-6"><Outlet /></main>
+      <main id="main" className="flex-1 mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-8 py-6"><ScopeNote /><Outlet /></main>
       <footer className="border-t border-line bg-white">
         <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row gap-1 justify-between text-xs text-slate">
           <p><span className="font-semibold text-ink">Concept Demonstration: Sample Data Only.</span> All people, firms and figures are fictional. Nothing here is financial advice, a rate or premium quote, or an approval.</p>
@@ -40,7 +41,7 @@ export default function Shell() {
 }
 
 function TopBar() {
-  const s = useFF()
+  const s = useScopedFF()
   const user = useAuth((a) => a.user)
   const team = canSee('Team', user)
   const nav = useNavigate()
@@ -72,16 +73,16 @@ function TopBar() {
                 </div>
               )}
             </div>}
-            {team && <button onClick={() => setReset(true)} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 h-9 text-sm font-semibold hover:bg-white/10" title="Restore the clean sample data"><RotateCcw className="h-4 w-4" /><span className="hidden sm:inline">Reset demo</span></button>}
+            {(!LOGIN_REQUIRED || isAdmin(user)) && <button onClick={() => setReset(true)} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 h-9 text-sm font-semibold hover:bg-white/10" title="Restore the clean sample data"><RotateCcw className="h-4 w-4" /><span className="hidden sm:inline">Reset demo</span></button>}
             <AccountMenu />
           </div>
         </div>
         <nav className="flex items-center gap-1 overflow-x-auto no-scrollbar -mx-1 pb-2" aria-label="Switch view">
-          {['Visitor', 'Team'].filter((g) => VIEWS.some((v) => v.group === g && (v.open || canSee(g, user)))).map((g, gi) => (
+          {['Visitor', 'Team'].filter((g) => VIEWS.some((v) => v.group === g && navVisible(v, user))).map((g, gi) => (
             <div key={g} className="flex items-center gap-1 shrink-0">
               {gi > 0 && <span className="mx-1.5 h-6 w-px bg-white/15" aria-hidden />}
               <span className="px-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white/45">{g === 'Visitor' ? 'Visitor views' : 'Team views'}</span>
-              {VIEWS.filter((v) => v.group === g && (v.open || canSee(g, user))).map(({ to, label, short, icon: I }) => (
+              {VIEWS.filter((v) => v.group === g && navVisible(v, user)).map(({ to, label, short, icon: I }) => (
                 <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => clsx('flex items-center gap-1.5 rounded-lg px-3 h-9 text-sm font-medium whitespace-nowrap transition-colors', isActive ? 'bg-page text-ink' : 'text-white/75 hover:text-white hover:bg-white/10')}>
                   <I className="h-4 w-4" /><span className="hidden lg:inline">{label}</span><span className="lg:hidden">{short}</span>
                 </NavLink>

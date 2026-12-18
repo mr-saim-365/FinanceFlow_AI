@@ -111,6 +111,16 @@ How it works:
 - Reset demo restores the data and leaves you signed in.
 - This is a front-end demo sign-in for the concept build. A real deployment needs server-side authentication.
 
+### Who sees what (data isolation)
+
+| Account | Sees |
+|---|---|
+| Advisor | Only their own leads only: the CRM pipeline, the automation log, queued messages and workflow runs, and the analytics are all worked out from the leads assigned to them. They can't filter by another advisor, move the demo clock, pause a flow or edit a template, and they don't see the visitor pages (chat, forms, booking) in the bar. A note at the top of each page says so. |
+| Firm administrator | Everything: Visitor pages, every advisor's leads, the advisor filter, flow and template settings, the demo clock and Reset demo. |
+| Client | Not used in this app. |
+
+The rules live in `src/auth.js` (`canSee`, `useViewer`) and `src/scope.js`, which hands each firm page only the signed-in person's records. Opening another person's record by link shows nothing. Store actions, such as workflow runs and reminders, still run on the full data. With sign-in off, everyone sees everything, as the spec's role switcher requires.
+
 ## Seed and reset
 
 Sample data is generated from a fixed seed in `src/data/seed.js` (64 leads over about 3 months,

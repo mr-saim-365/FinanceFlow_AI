@@ -5,6 +5,7 @@ import clsx from 'clsx'
 import { useFF } from '../store'
 import { Title, Section, Stat } from '../components/ui'
 import { usd, secs, fmtDate } from '../lib/format'
+import { useScopedFF } from '../scope'
 
 const RANGES = [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [0, 'All time']]
 const D = 864e5
@@ -48,7 +49,7 @@ function Trend({ weeks }) {
 }
 
 export default function Analytics() {
-  const s = useFF()
+  const s = useScopedFF()
   const [range, setRange] = useState(30)
   const [table, setTable] = useState(false)
   const now = s.now()

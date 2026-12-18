@@ -5,13 +5,16 @@ import clsx from 'clsx'
 import { useFF, fill } from '../store'
 import { Title, Section, Badge, Modal, Field, Empty, Stat } from '../components/ui'
 import { fmtDateTime, ago } from '../lib/format'
+import { useScopedFF } from '../scope'
+import { useViewer } from '../auth'
 
 const STATUS_TONE = (st) => st === 'Sent' ? 'green' : st.startsWith('Skipped') ? 'grey' : st.startsWith('Opt-out') ? 'red' : st.startsWith('Test') ? 'blue' : 'amber'
 const delayText = (h) => h === 0 ? 'Immediately' : h < 0 ? `${-h} h before the appointment` : h % 24 === 0 ? `After ${h / 24} day${h > 24 ? 's' : ''}` : `After ${h} h`
 const SAMPLE = { name: 'Alex Sample', category: 'Mortgage', subtype: 'First-time buyer', assignedTo: 'a-dana' }
 
 export default function Automation() {
-  const s = useFF()
+  const s = useScopedFF()
+  const { all } = useViewer()
   const [edit, setEdit] = useState(null)
   const [preview, setPreview] = useState(null)
   const [tab, setTab] = useState('log')
@@ -24,9 +27,9 @@ export default function Automation() {
     <div className="animate-rise">
       <Title kicker="Module 4C.6 · Email and SMS follow-up" title="Automation flows" text="Coded follow-up sequences. Every message checks consent per channel and stops the moment a lead books, cancels or opts out. Messages are simulated in this demo: nothing leaves the browser.">
         <div className="flex flex-wrap gap-2">
-          <button className="btn btn-outline btn-sm" onClick={() => s.advanceClock(24)}><FastForward className="h-4 w-4" />+1 day</button>
-          <button className="btn btn-outline btn-sm" onClick={() => s.advanceClock(72)}><FastForward className="h-4 w-4" />+3 days</button>
-          {s.clockOffset > 0 && <button className="btn btn-ghost btn-sm" onClick={() => { s.resetClock(); s.toast('Demo clock back to real time') }}><RotateCcw className="h-4 w-4" />Real time</button>}
+          {all && <button className="btn btn-outline btn-sm" onClick={() => s.advanceClock(24)}><FastForward className="h-4 w-4" />+1 day</button>}
+          {all && <button className="btn btn-outline btn-sm" onClick={() => s.advanceClock(72)}><FastForward className="h-4 w-4" />+3 days</button>}
+          {all && s.clockOffset > 0 && <button className="btn btn-ghost btn-sm" onClick={() => { s.resetClock(); s.toast('Demo clock back to real time') }}><RotateCcw className="h-4 w-4" />Real time</button>}
         </div>
       </Title>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
@@ -40,7 +43,7 @@ export default function Automation() {
           <section key={key} className="card p-5 flex flex-col">
             <div className="flex items-start justify-between gap-3">
               <div><h2 className="font-sans font-semibold">{t.name}</h2><p className="text-sm text-slate mt-0.5">{t.description}</p></div>
-              <button role="switch" aria-checked={s.enabled[key]} aria-label={`${t.name} ${s.enabled[key] ? 'enabled' : 'paused'}`} onClick={() => { s.setEnabled(key, !s.enabled[key]); s.toast(`${t.name} ${s.enabled[key] ? 'paused. Due messages wait until you resume.' : 'resumed'}`, s.enabled[key] ? 'warn' : 'ok') }} className={clsx('relative h-6 w-11 shrink-0 rounded-full transition-colors', s.enabled[key] ? 'bg-ok' : 'bg-line')}><span className={clsx('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all', s.enabled[key] ? 'left-[22px]' : 'left-0.5')} /></button>
+              <button role="switch" disabled={!all} title={all ? undefined : 'Only the firm administrator can pause or resume a flow'} aria-checked={s.enabled[key]} aria-label={`${t.name} ${s.enabled[key] ? 'enabled' : 'paused'}`} onClick={() => { s.setEnabled(key, !s.enabled[key]); s.toast(`${t.name} ${s.enabled[key] ? 'paused. Due messages wait until you resume.' : 'resumed'}`, s.enabled[key] ? 'warn' : 'ok') }} className={clsx('relative h-6 w-11 shrink-0 rounded-full transition-colors', s.enabled[key] ? 'bg-ok' : 'bg-line')}><span className={clsx('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all', s.enabled[key] ? 'left-[22px]' : 'left-0.5')} /></button>
             </div>
             <p className={clsx('mt-2 inline-flex items-center gap-1.5 text-xs font-semibold', s.enabled[key] ? 'text-ok' : 'text-warn')}>{s.enabled[key] ? <><Play className="h-3.5 w-3.5" />Enabled</> : <><Pause className="h-3.5 w-3.5" />Paused</>}</p>
             <ol className="mt-4 space-y-3 flex-1">
@@ -50,7 +53,7 @@ export default function Automation() {
                   {i < t.steps.length - 1 && <span className="absolute left-[11px] top-7 bottom-[-12px] w-px bg-line" />}
                   <p className="text-sm font-semibold leading-tight">{st.label}</p>
                   <p className="text-xs text-slate">{delayText(st.delayHours)} · {st.channel}</p>
-                  <div className="mt-1 flex gap-3 text-xs"><button className="inline-flex items-center gap-1 font-medium underline underline-offset-2" onClick={() => setPreview({ key, st })}><Eye className="h-3.5 w-3.5" />Preview</button><button className="inline-flex items-center gap-1 font-medium underline underline-offset-2" onClick={() => setEdit({ key, st: { ...st } })}><Pencil className="h-3.5 w-3.5" />Edit</button></div>
+                  <div className="mt-1 flex gap-3 text-xs"><button className="inline-flex items-center gap-1 font-medium underline underline-offset-2" onClick={() => setPreview({ key, st })}><Eye className="h-3.5 w-3.5" />Preview</button>{all && <button className="inline-flex items-center gap-1 font-medium underline underline-offset-2" onClick={() => setEdit({ key, st: { ...st } })}><Pencil className="h-3.5 w-3.5" />Edit</button>}</div>
                 </li>
               ))}
             </ol>
@@ -88,7 +91,7 @@ export default function Automation() {
 }
 
 function Preview({ p, onClose }) {
-  const s = useFF()
+  const s = useScopedFF()
   const [to, setTo] = useState('test.inbox@example.com')
   if (!p) return null
   const st = s.templates[p.key].steps.find((x) => x.key === p.st.key)
@@ -107,7 +110,7 @@ function Preview({ p, onClose }) {
 }
 
 function Editor({ e, onClose }) {
-  const s = useFF()
+  const s = useScopedFF()
   const [v, setV] = useState(null)
   if (!e) return null
   const cur = v || e.st

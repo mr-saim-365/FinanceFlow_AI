@@ -66,12 +66,29 @@ if (LOGIN_REQUIRED && typeof window !== 'undefined') {
 }
 
 export const isStaff = (u) => u?.role === 'staff' || u?.role === 'admin'
-// Which view groups a visitor can open. With login off, everything is open.
-export function canSee(group, user) {
-  if (!LOGIN_REQUIRED || group === 'Public' || group === 'Visitor') return true
-  if (!user) return false
-  return group === 'Client' ? true : isStaff(user)
+export const isAdmin = (u) => u?.role === 'admin'
+const PUBLIC = (g) => g === 'Public' || g === 'Visitor'
+/*
+  Which view groups each role opens (login on). Login off: everything, as the spec's role switcher.
+  Visitors: public pages. Clients: public pages and their own client views.
+  Firm team (advisors, accountants, attorneys): the firm views only, scoped to their own records.
+  Firm administrator: every view and every record.
+*/
+export function canSee(group, user, { staffToo = false } = {}) {
+  if (!LOGIN_REQUIRED) return true
+  if (!user) return PUBLIC(group)
+  if (user.role === 'admin') return true
+  if (user.role === 'client') return PUBLIC(group) || group === 'Client'
+  return group === 'Team' || (staffToo && group === 'Client')
 }
+// Nav entry for a view. `open` views (public booking) also show for visitors and clients; `staff` views also show for the firm team.
+export const navVisible = (v, user) => canSee(v.group, user, { staffToo: !!v.staff }) || (!!v.open && !isStaff(user))
 // The signed-in client's own record id, or null for staff, visitors and login-off mode.
 export const clientRef = (user) => (LOGIN_REQUIRED && user?.role === 'client' ? user.ref : null)
+// For firm views: all = sees every record (administrator, or login off); me = the staff member's own id otherwise.
+export function useViewer() {
+  const user = useAuth((a) => a.user)
+  const all = !LOGIN_REQUIRED || !user || user.role !== 'staff'
+  return { user, all, me: all ? null : user.ref }
+}
 export const homeFor = (user) => (isStaff(user) ? '/crm' : '/crm')

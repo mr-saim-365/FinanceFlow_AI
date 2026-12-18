@@ -8,7 +8,7 @@ Each person has their own password. The code stores only SHA-256 hashes of the p
 
 ## Firm team
 
-Firm accounts open every view, including the firm dashboards.
+Each team member sees only their own records in the firm views. The administrator account sees the whole firm and every view.
 
 | Name | Role | Email | Password |
 |---|---|---|---|

@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { ChevronDown, LayoutGrid, Lock, LogIn, LogOut, ShieldCheck, UserRound } from 'lucide-react'
+import { ChevronDown, EyeOff, LayoutGrid, Lock, LogIn, LogOut, ShieldCheck, UserRound } from 'lucide-react'
 import clsx from 'clsx'
-import { useAuth, LOGIN_REQUIRED, ROLE_LABEL, canSee, homeFor, isStaff } from '../auth'
+import { useAuth, LOGIN_REQUIRED, ROLE_LABEL, canSee, homeFor, isStaff, useViewer } from '../auth'
 
 const initials = (n = '') => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
 
 // Wraps a route. Visitors who aren't signed in go to the sign-in page; signed-in people without access see a short explanation.
-export function Guard({ group, children }) {
+export function Guard({ group, staff = false, children }) {
   const user = useAuth((s) => s.user)
   const loc = useLocation()
-  if (canSee(group, user)) return children
+  if (canSee(group, user, { staffToo: staff })) return children
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
   return <NoAccess />
 }
@@ -20,14 +20,15 @@ function NoAccess() {
   const signOut = useAuth((s) => s.signOut)
   const nav = useNavigate()
   const loc = useLocation()
+  const staff = isStaff(user)
   return (
     <div className="mx-auto max-w-lg py-16 text-center">
       <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-gold-light text-brown"><Lock className="h-7 w-7" /></span>
-      <h1 className="mt-5 font-display text-2xl font-semibold">This view is for the firm team</h1>
-      <p className="mt-2 text-slate">You're signed in as <b className="text-ink">{user.name}</b>, a client account. Everything about your own file is in your portal.</p>
+      <h1 className="mt-5 font-display text-2xl font-semibold">{staff ? 'This view is for clients' : 'This view is for the firm team'}</h1>
+      <p className="mt-2 text-slate">You're signed in as <b className="text-ink">{user.name}</b>{staff ? `, ${user.title || 'a firm team member'}. Your own work is in your workspace.` : ', a client account. Everything about your own file is in your portal.'}</p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
-        <Link to={homeFor(user)} className="btn btn-primary"><LayoutGrid className="h-4 w-4" />Go to my portal</Link>
-        <button className="btn btn-outline" onClick={() => { signOut(); nav(`/login?next=${encodeURIComponent(loc.pathname)}`) }}><LogOut className="h-4 w-4" />Sign in with a firm account</button>
+        <Link to={homeFor(user)} className="btn btn-primary"><LayoutGrid className="h-4 w-4" />{staff ? 'Go to my workspace' : 'Go to my portal'}</Link>
+        <button className="btn btn-outline" onClick={() => { signOut(); nav(`/login?next=${encodeURIComponent(loc.pathname)}`) }}><LogOut className="h-4 w-4" />{staff ? 'Switch account' : 'Sign in with a firm account'}</button>
       </div>
     </div>
   )
@@ -73,7 +74,7 @@ export function AccountMenu() {
           </div>
           <div className="px-4 py-3 text-sm">
             <span className={clsx('inline-flex items-center gap-1.5 rounded-md px-2 h-6 text-xs font-semibold', staff ? 'bg-ink text-white' : 'bg-gold-light text-brown')}>{staff ? <ShieldCheck className="h-3.5 w-3.5" /> : <UserRound className="h-3.5 w-3.5" />}{ROLE_LABEL[user.role]}</span>
-            <p className="mt-2 text-slate leading-snug">{staff ? (user.title || 'Full access to every view') : 'You can open the public pages and your own client file.'}</p>
+            <p className="mt-2 text-slate leading-snug">{user.role === 'admin' ? 'Every view and every record in the firm.' : staff ? `${user.title}. You see your own clients and work only.` : 'You can open the public pages and your own client file.'}</p>
           </div>
           <div className="border-t border-line p-1.5">
             {!staff && <Link role="menuitem" to={homeFor(user)} className="flex items-center gap-2.5 rounded-lg px-3 h-10 text-sm hover:bg-mist"><LayoutGrid className="h-4 w-4 text-slate" />My portal</Link>}
@@ -82,5 +83,17 @@ export function AccountMenu() {
         </div>
       )}
     </div>
+  )
+}
+
+// A slim note on firm pages so a staff member knows they're seeing their own records only.
+export function ScopeNote() {
+  const { all, user } = useViewer()
+  const loc = useLocation()
+  if (all || !user || ['/', '/login'].includes(loc.pathname)) return null
+  return (
+    <p className="mb-4 flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2 text-sm text-slate">
+      <EyeOff className="h-4 w-4 shrink-0 text-brown" /><span>Showing only the leads assigned to you. The firm administrator sees the whole firm.</span>
+    </p>
   )
 }
